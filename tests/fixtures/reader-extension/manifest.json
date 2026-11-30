@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "A reader (stand-in for Obsidian Web Clipper in tests)",
+  "version": "1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2z6skmIivngVWEVqWfGdxVAa8ihCiwoVG3RrIntPncRQKkybzHVibTSE+A1pg4wkG3Gm2F4tdKDJQolSeLZCX5Iv7mCIe90Dp+GKO1NZgHjiyBfrzU0CJTclstkVa/PLvDRXvPjW7saHU7j1I0U251Y3la1SoxEiAV1ezuxAIollf23UAmA0cDdx+JAwlfHOGVGP/6jKOfMT/VTeh6Q4RAQp4QoGwub5uzgrP40LurOjCxqaXJtr91z9bxavau577pdJKZQ3ERh31/IXVitPuM1Farbs4HgMACYb4gfhmnQU0FvbUIAR16tmo+bqJaAiutKC96Hp9Pc6suAvEqMtTQIDAQAB",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "reader.css"
+      ],
+      "extension_ids": [
+        "*"
+      ],
+      "matches": [
+        "*://*/*"
+      ]
+    }
+  ],
+  "permissions": [
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

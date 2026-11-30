@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- The same stepped pixel line as the collapsed on-page TriggerButton. -->
+  <path d="M19 64H25H28V58H31H37H40V64H43H49H52V70H55H58V64H61H67H70V58H73H76V64H79H85H91H94V70H97H103H106V64H109"
+    fill="none" stroke="#555" stroke-opacity=".35" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter" transform="translate(4 4)"/>
+  <path d="M19 64H25H28V58H31H37H40V64H43H49H52V70H55H58V64H61H67H70V58H73H76V64H79H85H91H94V70H97H103H106V64H109"
+    fill="none" stroke="#fff" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M19 64H25H28V58H31H37H40V64H43H49H52V70H55H58V64H61H67H70V58H73H76V64H79H85H91H94V70H97H103H106V64H109"
+    fill="none" stroke="#002fa7" stroke-width="18" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

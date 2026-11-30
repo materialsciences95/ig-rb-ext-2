@@ -1,0 +1,8 @@
+{
+  "name": "page-capture-replay",
+  "private": true,
+  "description": "ReplayWeb.page (Webrecorder, AGPL-3.0) for page capture's replay, installed here by `npm run replay:install`, not part of this repository. The version is the one mobile/replay.py checks; `npm run build` brings an installed copy to it.",
+  "dependencies": {
+    "replaywebpage": "2.5.4"
+  }
+}

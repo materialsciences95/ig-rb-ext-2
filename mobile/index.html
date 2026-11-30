@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The app's own requests name no page to anyone; nothing loads but this file, its server and what it fetches through it. -->
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: 'self'; font-src data:; media-src data: http: https:; connect-src *; frame-src 'self' about: blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Capture">
+<meta name="theme-color" content="#111214">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Page Capture</title>
+<style>
+:root {
+  --bg: #f5f4f1; --surface: #ffffff; --surface-2: #ecebe7; --text: #17181a; --muted: #5d6066;
+  --line: #d9d7d1; --accent: #2d5bd7; --accent-text: #ffffff; --danger: #b3261e; --ok: #1f7a3f;
+  --radius: 14px; --gutter: 16px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214; --surface: #1b1c1f; --surface-2: #26282c; --text: #eceae6; --muted: #a2a5ab;
+    --line: #34363b; --accent: #7aa0ff; --accent-text: #0d1020; --danger: #ff8a80; --ok: #6fd292;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom));
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+header {
+  display: flex; align-items: center; gap: 8px; padding: 12px var(--gutter) 4px;
+}
+header h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: -0.01em; }
+.pill {
+  font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted);
+  border: 0; min-height: 32px;
+}
+.pill.ok { color: var(--ok); }
+.pill.bad { color: var(--danger); }
+main { padding: 8px var(--gutter) 24px; max-width: 720px; margin: 0 auto; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+.url-row { display: flex; gap: 8px; }
+.url-row input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.btn {
+  min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  text-decoration: none; color: var(--text);
+}
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.btn.danger { color: var(--danger); }
+.btn:disabled { opacity: .5; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.toggle {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); font-size: 14px; user-select: none;
+}
+.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.status { font-size: 14px; color: var(--muted); margin-top: 10px; min-height: 20px; overflow-wrap: anywhere; }
+.status.error { color: var(--danger); }
+.result-head { display: flex; gap: 12px; align-items: flex-start; }
+.result-head h2 { font-size: 17px; margin: 0 0 2px; overflow-wrap: anywhere; }
+.meta { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.output { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; font-size: 14px; }
+.output .btn { margin-left: auto; }
+.actions .btn { flex: 1 1 auto; }
+h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.tile {
+  position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2);
+  border: 0; padding: 0; display: block; width: 100%;
+}
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile .kind {
+  position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-weight: 700; padding: 2px 6px;
+  border-radius: 6px; background: rgba(0,0,0,.65); color: #fff;
+}
+.tile .glyph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--muted); }
+.ytdlp { display: grid; gap: 8px; }
+.ytdlp .row { display: flex; gap: 10px; align-items: center; }
+.ytdlp img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
+.list { display: grid; gap: 10px; }
+.entry { display: flex; gap: 10px; align-items: center; }
+.entry .text { flex: 1; min-width: 0; }
+.entry .text b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty { color: var(--muted); text-align: center; padding: 32px 0; }
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface);
+  border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5;
+}
+nav.tabs button { flex: 1; min-height: 56px; border: 0; background: none; color: var(--muted); font-weight: 600; }
+nav.tabs button[aria-selected="true"] { color: var(--accent); }
+.sheet-back { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  background: var(--surface); width: 100%; max-width: 720px; border-radius: 18px 18px 0 0;
+  padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom)); max-height: 90vh; overflow: auto;
+}
+.sheet h2 { margin: 0 0 12px; font-size: 18px; }
+.sheet label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+.sheet input[type=text], .sheet input[type=url], .sheet input[type=password] {
+  width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg);
+}
+.sheet .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.sheet .preview { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 10px; background: var(--surface-2); display: block; margin-bottom: 12px; }
+.viewer { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+.viewer .bar { display: flex; gap: 8px; align-items: center; padding: 8px var(--gutter); border-bottom: 1px solid var(--line); }
+.viewer .bar span { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viewer iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Capture</h1>
+  <button class="pill" id="connection" type="button" aria-label="Connection settings">…</button>
+</header>
+
+<main>
+  <section id="tab-capture">
+    <div class="card">
+      <form class="url-row" id="capture-form">
+        <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="https://… page to capture" aria-label="Page address" required>
+        <button class="btn primary" id="capture" type="submit">Capture</button>
+      </form>
+      <div class="options">
+        <label class="toggle" title="Load the page in a real browser on the server first, so pages built by scripts come with their content"><input type="checkbox" id="opt-render"> Run scripts</label>
+        <label class="toggle" title="In the server's browser, open every tab, “show more” and lazy part first; keep all it loaded as an archive (.wacz) that needs no internet"><input type="checkbox" id="opt-archive"> Every part</label>
+        <label class="toggle" title="Ask yt-dlp for the page's video or audio"><input type="checkbox" id="opt-ytdlp" checked> yt-dlp</label>
+        <label class="toggle" title="Put videos and sounds into the saved file (up to 40 MB each) instead of linking them"><input type="checkbox" id="opt-embed"> Embed videos</label>
+        <label class="toggle" title="Also keep the capture in the server's Captures folder, which the hub shows"><input type="checkbox" id="opt-keep" checked> Keep in Captures</label>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <section id="tab-library" hidden>
+    <div class="list" id="library"></div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" id="go-capture" aria-selected="true">Capture</button>
+  <button type="button" role="tab" id="go-library" aria-selected="false">Saved</button>
+</nav>
+
+<script>
+'use strict';
+// Page capture: a page fetched through the server (or a CORS proxy), copied the way
+// SingleFile saves one (scripts out, stylesheets, fonts and images embedded as data:
+// URLs, nothing loaded from the network when opened), with the media it shows listed,
+// and yt-dlp's video or audio for it. The server is mobile/server.py.
+
+const MAX_FILE_BYTES = 40 * 1024 * 1024;
+const CONCURRENT_FETCHES = 6;
+const MAX_IMPORT_DEPTH = 5;
+const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s'"]*))\s*\)/gi;
+const CSS_IMPORT = /@import\s+(?:url\(\s*)?(["']?)([^"')\s;]+)\1\s*\)?\s*([^;]*);/gi;
+// The saved file: no scripts, and nothing asked of the network when opened, but a linked video or sound when played,
+// and the typeface of a reader that serves it (the cs-learning hub's "pages in theme"). The same as browser-guard's
+// SAVED_PAGE_POLICY (packages/browser-guard/src/inertCopy.ts; tests/mobile-server.test.mjs keeps them one).
+const SAVED_PAGE_POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data: 'self'; media-src data: http: https:; form-action 'none'; base-uri 'none'";
+// What a page's scripts would show when a button is pressed (made <details> below), shown when opened without them.
+const OPENED_STYLE = 'details[data-capture] > summary { cursor: pointer; } details[data-capture] > [data-capture-panel] { display: block !important; visibility: visible !important; opacity: 1 !important; height: auto !important; max-height: none !important; transform: none !important; }';
+// Streams a file of its own can't hold.
+const STREAM = /\.(m3u8|mpd)(\?|#|$)/i;
+const REMOVED = ['script', 'noscript', 'base', 'meta[charset]', 'meta[http-equiv]', 'embed', 'object', 'applet',
+  ...['preload', 'modulepreload', 'prefetch', 'preconnect', 'dns-prefetch', 'manifest', 'serviceworker'].map(rel => `link[rel~="${rel}" i]`)].join(', ');
+const LAZY_ATTRIBUTES = ['data-src', 'data-lazy-src', 'data-original', 'data-lazy', 'data-url', 'data-hi-res-src', 'data-full-src'];
+const LAZY_SRCSET = ['data-srcset', 'data-lazy-srcset'];
+const VIDEO_FILE = /\.(mp4|m4v|webm|mov|m3u8|mpd)(\?|#|$)/i;
+const AUDIO_FILE = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)(\?|#|$)/i;
+const IMAGE_FILE = /\.(jpe?g|png|gif|webp|avif|heic)(\?|#|$)/i;
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(child => child !== null && child !== undefined && child !== false));
+  return node;
+};
+
+// ---------------------------------------------------------------- settings
+
+const store = {
+  get(key, fallback) { try { const value = localStorage.getItem(`capture.${key}`); return value === null ? fallback : JSON.parse(value); } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(`capture.${key}`, JSON.stringify(value)); } catch { /* private mode: kept for this visit */ } },
+};
+const settings = {
+  token: store.get('token', ''),
+  proxy: store.get('proxy', ''),
+};
+const saveSettings = () => Object.entries(settings).forEach(([key, value]) => store.set(key, value));
+
+// ---------------------------------------------------------------- the way out: the server, else a proxy
+
+const connection = { mode: 'none', ytdlp: false, render: false, captures: '', replay: 0, error: '' };
+// The server is the one this page came from (none when it was opened as a file).
+const serverBase = /^https?:$/.test(location.protocol) ? location.origin : '';
+
+async function api(path, params = {}, init = {}) {
+  const url = new URL(serverBase + path);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  const response = await fetch(url, { headers: { 'X-Token': settings.token }, cache: 'no-store', referrerPolicy: 'no-referrer', ...init });
+  if (!response.ok) {
+    let message = '';
+    try { message = (await response.json()).error; } catch { /* not JSON */ }
+    throw new Error(message || `the server answered ${response.status}`);
+  }
+  return response;
+}
+
+/** A link the phone downloads straight from the server (a large video never sits in this page's memory). */
+function serverLink(path, params) {
+  const url = new URL(serverBase + path);
+  for (const [key, value] of Object.entries({ ...params, token: settings.token })) url.searchParams.set(key, value);
+  return url.href;
+}
+
+/** Has the server keep something in its Captures folder; where it put it ("Captures/site/name"). */
+async function keepOnServer(path, params, body) {
+  const reply = await (await api(path, params, { method: 'POST', body })).json();
+  if (reply.error) throw new Error(reply.error);
+  return `${connection.captures}/${reply.saved}`;
+}
+
+async function connect() {
+  Object.assign(connection, { mode: 'none', ytdlp: false, render: false, captures: '', replay: 0, error: '' });
+  if (serverBase && settings.token) {
+    try {
+      const hello = await (await api('/api/hello')).json();
+      Object.assign(connection, { mode: 'server', ytdlp: hello.ytdlp, render: hello.render, captures: hello.captures || '', replay: hello.replay || 0 });
+    } catch (error) {
+      connection.error = error instanceof TypeError ? 'out of reach' : error.message;
+    }
+  } else if (serverBase) connection.error = 'not paired yet';
+  if (connection.mode === 'none' && settings.proxy) connection.mode = 'proxy';
+  showConnection();
+}
+
+function showConnection() {
+  const pill = $('connection');
+  const labels = { server: ['Server', connection.ytdlp && 'yt-dlp', connection.render && 'scripts'].filter(Boolean).join(' · '), proxy: 'Proxy only', none: 'Not connected' };
+  pill.textContent = labels[connection.mode];
+  pill.className = `pill ${connection.mode === 'none' ? 'bad' : 'ok'}`;
+  $('opt-render').disabled = !connection.render;
+  $('opt-render').parentElement.hidden = !connection.render;
+  $('opt-archive').disabled = !connection.render;
+  $('opt-archive').parentElement.hidden = !connection.render;
+  $('opt-ytdlp').parentElement.hidden = !connection.ytdlp;
+  $('opt-keep').parentElement.hidden = !connection.captures;
+}
+
+const transport = {
+  recording: '', // the server's recording of the page being copied: its files come from there, not the site
+  /** The page's HTML, its address after redirects, media files a rendering loaded, and its recording ("archive"). */
+  async page(url, { render = false, archive = false, keep = false } = {}) {
+    if (connection.mode === 'server') {
+      return (await api('/api/page', { url, render: render || archive ? '1' : '0', archive: archive ? '1' : '0', keep: keep ? '1' : '0' })).json();
+    }
+    if (connection.mode === 'proxy') {
+      const response = await fetch(settings.proxy + url, { referrerPolicy: 'no-referrer', credentials: 'omit' });
+      if (!response.ok) throw new Error(`the proxy answered ${response.status}`);
+      return { url, html: await response.text(), media: [] };
+    }
+    throw new Error(connection.error ? `The server is ${connection.error} (tap "Not connected")` : 'Pair with the server or set a proxy first (tap "Not connected")');
+  },
+  /** A file as a Blob, or null when it can't be fetched or is too large. */
+  async file(url, referer) {
+    try {
+      const response = connection.mode === 'server'
+        ? await api('/api/fetch', { url, ref: referer, ...(this.recording && { archive: this.recording }) })
+        : await fetch(settings.proxy + url, { referrerPolicy: 'no-referrer', credentials: 'omit' });
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      return blob.size > MAX_FILE_BYTES ? null : blob;
+    } catch {
+      return null;
+    }
+  },
+};
+
+const blobToDataUrl = (blob, type) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(`data:${type};base64,${String(reader.result).split(',')[1] ?? ''}`);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+const mimeType = (type = '') => /^[\w.+-]+\/[\w.+-]+$/.test(type.split(';')[0].trim()) ? type.split(';')[0].trim() : 'application/octet-stream';
+
+// ---------------------------------------------------------------- the copy (SingleFile's way)
+
+/**
+ * The files a saved page embeds. Each is fetched once, a few at a time, and stands in the
+ * copy as a marker until the file is assembled, so the HTML and its files never become one huge string.
+ */
+class Resources {
+  constructor(referer, onProgress) {
+    this.referer = referer;
+    this.onProgress = onProgress;
+    this.marker = `sfres${Math.random().toString(36).slice(2)}_`;
+    this.cache = new Map(); // url -> Promise<data URL | null>
+    this.entries = [];      // embedded, in marker order
+    this.ids = new Map();
+    this.running = 0;
+    this.waiting = [];
+    this.embedded = 0;
+    this.failed = 0;
+  }
+
+  /** A file as a data: URL (fetched once, shared by the copy and the media list), or null. */
+  data(url) {
+    if (url.startsWith('data:')) return Promise.resolve(url);
+    if (!this.cache.has(url)) {
+      this.cache.set(url, this.limited(async () => {
+        const blob = await transport.file(url, this.referer);
+        return blob && blobToDataUrl(blob, mimeType(blob.type));
+      }));
+    }
+    return this.cache.get(url);
+  }
+
+  /** A marker for `url` that becomes its data: URL in the saved file, or stays `url` when it can't be fetched. */
+  embed(url) {
+    if (url.startsWith('data:')) return url;
+    let id = this.ids.get(url);
+    if (id === undefined) {
+      id = this.entries.length;
+      this.ids.set(url, id);
+      this.entries.push({ url, data: this.data(url).then(data => this.counted(data)) });
+    }
+    return `${this.marker}${id}_`;
+  }
+
+  isMarker(value) { return value.startsWith(this.marker); }
+
+  async text(url) {
+    const data = await this.data(url);
+    if (!data) return null;
+    const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), char => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  async assemble(html) {
+    const data = await Promise.all(this.entries.map(entry => entry.data));
+    const pieces = html.split(new RegExp(`${this.marker}(\\d+)_`));
+    return new Blob(pieces.map((piece, at) => at % 2 ? data[+piece] ?? this.entries[+piece].url : piece), { type: 'text/html' });
+  }
+
+  counted(data) {
+    if (data) this.embedded++; else this.failed++;
+    this.onProgress(`Embedding files: ${this.embedded + this.failed} of ${this.entries.length}`);
+    return data;
+  }
+
+  async limited(task) {
+    if (this.running >= CONCURRENT_FETCHES) await new Promise(resolve => this.waiting.push(resolve));
+    this.running++;
+    try { return await task(); } finally { this.running--; this.waiting.shift()?.(); }
+  }
+}
+
+const absolute = (value, base) => { try { return new URL(value.trim(), base).href; } catch { return ''; } };
+const isWeb = url => /^https?:/i.test(url);
+const wrapMedia = (css, media) => media && media.trim() && media.trim() !== 'all' ? `@media ${media} {\n${css}\n}` : css;
+
+/** A srcset's largest candidate (by width, else density), absolute. */
+function largestInSrcset(srcset, base) {
+  let best = '', bestSize = -1;
+  for (const candidate of (srcset || '').split(/,\s+(?=\S)/)) {
+    const [url, descriptor = '1x'] = candidate.trim().split(/\s+/);
+    if (!url) continue;
+    const size = parseFloat(descriptor) * (descriptor.endsWith('w') ? 1 : 1000);
+    if (size > bestSize) { best = url; bestSize = size; }
+  }
+  return best ? absolute(best, base) : '';
+}
+
+/** The picture an <img> stands for: its lazy loader's address, else the largest size it offers, else its src. */
+function imageSource(img, base) {
+  const sets = [img, ...(img.parentElement?.localName === 'picture' ? img.parentElement.querySelectorAll('source') : [])]
+    .flatMap(node => [node.getAttribute('srcset'), ...LAZY_SRCSET.map(name => node.getAttribute(name))]).filter(Boolean);
+  const lazy = LAZY_ATTRIBUTES.map(name => img.getAttribute(name)).find(value => value && !value.startsWith('data:'));
+  const largest = sets.map(set => largestInSrcset(set, base)).find(Boolean);
+  const src = img.getAttribute('src') || '';
+  return absolute(lazy || largest || src, base);
+}
+
+/**
+ * What a page's scripts open and close (tabs, accordions, menus: a control with `aria-controls` and `aria-expanded`
+ * or `role="tab"`), made <details> that open and close with no script: in the app's viewer, in a file opened on
+ * its own, and in the hub, which runs none. The control's words become the <summary>, its panel the rest.
+ */
+function openableWithoutScripts(doc) {
+  const panelOf = control => {
+    const id = control.getAttribute('aria-controls')?.trim().split(/\s+/)[0];
+    const panel = id && doc.getElementById(id);
+    return panel && !panel.contains(control) && !control.contains(panel) && !panel.closest('details[data-capture]') ? panel : null;
+  };
+  const asDetails = (control, panel, open) => {
+    const details = doc.createElement('details');
+    details.setAttribute('data-capture', '');
+    if (open) details.setAttribute('open', '');
+    const summary = doc.createElement('summary');
+    for (const name of ['class', 'style']) if (control.hasAttribute(name)) summary.setAttribute(name, control.getAttribute(name));
+    summary.append(...control.childNodes);
+    ['hidden', 'aria-hidden', 'inert'].forEach(name => panel.removeAttribute(name));
+    panel.setAttribute('data-capture-panel', '');
+    details.append(summary, panel);
+    return details;
+  };
+  let made = 0;
+  for (const list of doc.querySelectorAll('[role="tablist"]')) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')].map(tab => [tab, panelOf(tab)]).filter(([, panel]) => panel && !list.contains(panel));
+    if (!tabs.length) continue;
+    list.replaceWith(...tabs.map(([tab, panel]) => asDetails(tab, panel, tab.getAttribute('aria-selected') === 'true')));
+    made += tabs.length;
+  }
+  for (const control of doc.querySelectorAll('[aria-controls][aria-expanded]')) {
+    const panel = control.isConnected && panelOf(control);
+    if (!panel) continue;
+    control.replaceWith(asDetails(control, panel, control.getAttribute('aria-expanded') === 'true'));
+    made++;
+  }
+  if (made) doc.head.append(Object.assign(doc.createElement('style'), { textContent: OPENED_STYLE }));
+}
+
+class PageCopier {
+  constructor(resources, base, embedMedia) {
+    this.resources = resources;
+    this.base = base;
+    this.embedMedia = embedMedia;
+    this.linked = new Set(); // videos and sounds the copy links to (not embedded)
+  }
+
+  async copy(doc) {
+    openableWithoutScripts(doc);
+    const work = [...doc.querySelectorAll('*')].map(element => this.element(element));
+    await Promise.all(work);
+    const head = doc.head; // a parsed document always has one
+    const charset = doc.createElement('meta');
+    charset.setAttribute('charset', 'utf-8');
+    const policy = doc.createElement('meta');
+    policy.setAttribute('http-equiv', 'Content-Security-Policy');
+    policy.setAttribute('content', SAVED_PAGE_POLICY);
+    const referrer = doc.createElement('meta');
+    referrer.setAttribute('name', 'referrer');
+    referrer.setAttribute('content', 'no-referrer');
+    head.prepend(charset, policy, referrer);
+  }
+
+  async element(node) {
+    if (!node.isConnected) return; // inside something already removed
+    if (node.matches(REMOVED)) return node.remove();
+    for (const { name } of [...node.attributes]) if (/^on/i.test(name)) node.removeAttribute(name);
+    const style = node.getAttribute('style');
+    if (style && style.includes('url(')) node.setAttribute('style', this.cssUrls(style, this.base));
+    switch (node.localName) {
+      case 'link': return this.link(node);
+      case 'style': node.textContent = await this.inlineCss(node.textContent || '', this.base, 0); return;
+      case 'img': return this.image(node);
+      case 'source': return node.parentElement?.localName === 'picture' || ['video', 'audio'].includes(node.parentElement?.localName) ? node.remove() : undefined;
+      case 'video': case 'audio': return this.media(node);
+      case 'iframe': case 'frame': return this.frame(node);
+      case 'a': case 'area': {
+        this.urlAttribute(node, 'href');
+        node.removeAttribute('ping');
+        node.setAttribute('target', '_blank');
+        node.setAttribute('rel', 'noopener noreferrer');
+        return;
+      }
+      case 'form': return this.urlAttribute(node, 'action');
+      case 'image': { // SVG
+        const name = node.hasAttribute('href') ? 'href' : 'xlink:href';
+        const href = node.getAttribute(name);
+        if (href && !href.startsWith('#')) node.setAttribute(name, this.resources.embed(absolute(href, this.base)));
+        return;
+      }
+      case 'input':
+        if (node.type === 'password') node.removeAttribute('value');
+        return;
+    }
+  }
+
+  urlAttribute(node, name) {
+    const value = node.getAttribute(name);
+    if (!value) return;
+    const url = absolute(value, this.base);
+    if (/^(https?|mailto|tel):/i.test(url)) node.setAttribute(name, url);
+    else node.removeAttribute(name);
+  }
+
+  async link(node) {
+    const rel = (node.getAttribute('rel') || '').toLowerCase().split(/\s+/);
+    const href = absolute(node.getAttribute('href') || '', this.base);
+    if (rel.includes('stylesheet') && !rel.includes('alternate')) {
+      const style = node.ownerDocument.createElement('style');
+      node.replaceWith(style);
+      style.textContent = href ? wrapMedia(await this.fetchedCss(href, 0), node.getAttribute('media')) : '';
+    } else if (rel.includes('icon') || rel.includes('apple-touch-icon')) {
+      if (href) node.setAttribute('href', this.resources.embed(href));
+    } else if (href) node.setAttribute('href', href);
+  }
+
+  image(node) {
+    const src = imageSource(node, this.base);
+    [...LAZY_ATTRIBUTES, ...LAZY_SRCSET, 'srcset', 'sizes', 'loading'].forEach(name => node.removeAttribute(name));
+    if (!src) return node.remove();
+    node.setAttribute('src', this.resources.embed(src));
+  }
+
+  media(node) {
+    const src = absolute(node.getAttribute('src') || node.querySelector('source[src]')?.getAttribute('src') || '', this.base);
+    if (isWeb(src) && !this.embedMedia) this.linked.add(src);
+    if (isWeb(src)) node.setAttribute('src', this.embedMedia ? this.resources.embed(src) : src);
+    else node.removeAttribute('src');
+    const poster = node.getAttribute('poster');
+    if (poster) node.setAttribute('poster', this.resources.embed(absolute(poster, this.base)));
+    node.setAttribute('controls', '');
+    node.setAttribute('preload', 'none');
+    node.removeAttribute('autoplay');
+  }
+
+  frame(node) {
+    // Another page in a frame would load live whenever the file is opened: a link to it instead.
+    const src = absolute(node.getAttribute('src') || '', this.base);
+    if (!isWeb(src)) return node.remove();
+    const link = node.ownerDocument.createElement('a');
+    link.setAttribute('href', src);
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noopener noreferrer');
+    link.setAttribute('style', 'display:inline-block;padding:1em;border:1px dashed #888;font:13px sans-serif');
+    link.textContent = `Embedded page: ${src}`;
+    node.replaceWith(link);
+  }
+
+  /** A stylesheet fetched as text: its @imports first, inlined, then its own rules. */
+  async fetchedCss(url, depth) {
+    return this.inlineCss(await this.resources.text(url) ?? '', url, depth);
+  }
+
+  async inlineCss(text, base, depth) {
+    const imports = [];
+    const rules = text.replace(CSS_IMPORT, (_match, _quote, href, media) => {
+      const url = absolute(href, base);
+      if (url && depth < MAX_IMPORT_DEPTH) imports.push(this.fetchedCss(url, depth + 1).then(css => wrapMedia(css, media)));
+      return '';
+    });
+    return [...await Promise.all(imports), this.cssUrls(rules, base)].join('\n');
+  }
+
+  /** CSS with each file it names (images, fonts) embedded. */
+  cssUrls(css, base) {
+    return css.replace(CSS_URL, (match, double, single, bare) => {
+      const value = (double ?? single ?? bare ?? '').trim();
+      if (!value || value.startsWith('#') || value.startsWith('data:') || this.resources.isMarker(value)) return match;
+      const url = absolute(value, base);
+      return isWeb(url) ? `url("${this.resources.embed(url)}")` : match;
+    });
+  }
+}
+
+// ---------------------------------------------------------------- the page's media
+
+/** The pictures, videos and sounds a page shows or names (its tags, og: and twitter: tags, structured data, links to files). */
+function findMedia(doc, base, loaded = []) {
+  const found = new Map();
+  const add = (url, kind, from, poster = '') => {
+    url = absolute(url || '', base);
+    if (!isWeb(url)) return;
+    const known = found.get(url);
+    if (known) { if (poster && !known.poster) known.poster = poster; return; }
+    found.set(url, { url, kind, from, poster });
+  };
+  for (const img of doc.querySelectorAll('img')) {
+    const tiny = ['width', 'height'].some(name => /^[0-2]$/.test(img.getAttribute(name) || ''));
+    const src = imageSource(img, base);
+    if (!tiny && src && !/\.svg(\?|#|$)/i.test(src)) add(src, 'image', 'page');
+  }
+  for (const media of doc.querySelectorAll('video, audio')) {
+    const kind = media.localName === 'video' ? 'video' : 'audio';
+    const poster = media.getAttribute('poster') ? absolute(media.getAttribute('poster'), base) : '';
+    const sources = [media.getAttribute('src'), ...[...media.querySelectorAll('source')].map(source => source.getAttribute('src'))].filter(Boolean);
+    sources.forEach(src => add(src, kind, 'page', poster));
+  }
+  const meta = (...names) => names.flatMap(name => [...doc.querySelectorAll(`meta[property="${name}"], meta[name="${name}"]`)].map(tag => tag.getAttribute('content')));
+  const ogPoster = absolute(meta('og:image', 'twitter:image')[0] || '', base);
+  meta('og:video:secure_url', 'og:video:url', 'og:video', 'twitter:player:stream').forEach(url => add(url, 'video', 'tags', ogPoster));
+  meta('og:audio:secure_url', 'og:audio').forEach(url => add(url, 'audio', 'tags'));
+  meta('og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src').forEach(url => add(url, 'image', 'tags'));
+  doc.querySelectorAll('link[rel~="image_src" i]').forEach(link => add(link.getAttribute('href'), 'image', 'tags'));
+  for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    try { walkStructured(JSON.parse(script.textContent || ''), add); } catch { /* not JSON */ }
+  }
+  for (const link of doc.querySelectorAll('a[href]')) {
+    const href = link.getAttribute('href');
+    if (VIDEO_FILE.test(href)) add(href, 'video', 'links');
+    else if (AUDIO_FILE.test(href)) add(href, 'audio', 'links');
+    else if (IMAGE_FILE.test(href)) add(href, 'image', 'links');
+  }
+  // What a rendering loaded: its videos and sounds (its images are mostly the page's own, or icons).
+  for (const file of loaded) {
+    if (/^video\/|mpegurl|dash/i.test(file.type)) add(file.url, 'video', 'network');
+    else if (/^audio\//i.test(file.type)) add(file.url, 'audio', 'network');
+  }
+  return [...found.values()];
+}
+
+function walkStructured(value, add, depth = 0) {
+  if (!value || typeof value !== 'object' || depth > 8) return;
+  if (Array.isArray(value)) return value.forEach(item => walkStructured(item, add, depth + 1));
+  const type = String(value['@type'] || '');
+  if (typeof value.contentUrl === 'string') {
+    const kind = /video/i.test(type) || VIDEO_FILE.test(value.contentUrl) ? 'video' : /audio/i.test(type) || AUDIO_FILE.test(value.contentUrl) ? 'audio' : 'image';
+    const thumb = Array.isArray(value.thumbnailUrl) ? value.thumbnailUrl[0] : value.thumbnailUrl;
+    add(value.contentUrl, kind, 'data', typeof thumb === 'string' ? thumb : '');
+  }
+  Object.values(value).forEach(item => walkStructured(item, add, depth + 1));
+}
+
+// ---------------------------------------------------------------- capture
+
+const fileName = (title, url, date) => {
+  const name = (title || new URL(url).hostname).replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'page';
+  return `${name}-${date.toISOString().slice(0, 10)}.html`;
+};
+
+async function capture(address, { render, archive = false, keep = false, embedMedia }, onProgress) {
+  onProgress(archive ? 'Opening every part of the page in a browser on the server (its tabs, "show more"s, to the end) and recording it…'
+    : render ? 'Loading the page in a browser on the server (scripts run, then it scrolls to the end)…' : 'Fetching the page…');
+  const page = await transport.page(address, { render, archive, keep });
+  transport.recording = page.archive?.id || '';
+  const doc = new DOMParser().parseFromString(page.html, 'text/html'); // a document with no window: nothing in it loads or runs
+  const baseTag = doc.querySelector('base[href]')?.getAttribute('href');
+  const base = baseTag ? absolute(baseTag, page.url) : page.url;
+  const media = findMedia(doc, base, page.media || []);
+  const title = (doc.title || '').trim() || new URL(page.url).hostname;
+  onProgress('Copying the page…');
+  const resources = new Resources(page.url, onProgress);
+  const copier = new PageCopier(resources, base, embedMedia);
+  try { await copier.copy(doc); } finally { if (!keep) transport.recording = ''; }
+  const savedAt = new Date();
+  const header = `<!--\n Saved from: ${page.url.replace(/--/g, '%2D%2D')}\n Saved on: ${savedAt.toISOString()}\n-->`;
+  const blob = await resources.assemble(`<!DOCTYPE html>\n${header}\n${doc.documentElement.outerHTML}`);
+  return {
+    url: page.url, title, savedAt: savedAt.toISOString(), name: fileName(title, page.url, savedAt), blob, media,
+    embedded: resources.embedded, failed: resources.failed, resources, linked: [...copier.linked], archive: page.archive || null,
+  };
+}
+
+/**
+ * A capture kept in the server's Captures folder, with the videos and sounds it links to kept beside it
+ * (`<title> files/`) and linked there instead: so they play where the page is read from that folder (the
+ * cs-learning hub plays media from itself only) and when the site has taken them down. Where it put the page.
+ */
+async function keepInCaptures(item, linked, onProgress) {
+  let html = await item.blob.text();
+  const files = linked.filter(url => !STREAM.test(url));
+  for (const [at, url] of files.entries()) {
+    onProgress(`Keeping the page's videos and sounds: ${at + 1} of ${files.length}`);
+    try {
+      const saved = await keepOnServer('/api/keep', { url, ref: item.url, folder: `${item.title} files`, ...(transport.recording && { archive: transport.recording }) });
+      const beside = saved.split('/').slice(-2).map(encodeURIComponent).join('/'); // "<title> files/<name>", from the page's own folder
+      const attribute = url.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+      html = html.replaceAll(`src="${attribute}"`, `src="${beside}"`);
+    } catch { /* left linked to the site */ }
+  }
+  transport.recording = '';
+  onProgress('Keeping the page in Captures');
+  return keepOnServer('/api/save', { url: item.url, title: item.title }, new Blob([html], { type: 'text/html' }));
+}
+
+// ---------------------------------------------------------------- saved captures (IndexedDB)
+
+const library = {
+  db: null,
+  open() {
+    if (this.db) return this.db;
+    this.db = new Promise((resolve, reject) => {
+      const request = indexedDB.open('page-capture', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('captures', { keyPath: 'id', autoIncrement: true });
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return this.db;
+  },
+  async run(mode, action) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('captures', mode);
+      const request = action(transaction.objectStore('captures'));
+      transaction.oncomplete = () => resolve(request?.result);
+      transaction.onerror = () => reject(transaction.error);
+    });
+  },
+  add(item) { return this.run('readwrite', captures => captures.add(item)); },
+  all() { return this.run('readonly', captures => captures.getAll()); },
+  remove(id) { return this.run('readwrite', captures => captures.delete(id)); },
+};
+
+// ---------------------------------------------------------------- saving and sharing
+
+function saveBlob(blob, name) {
+  const link = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+async function share(blob, name, type) {
+  const file = new File([blob], name, { type });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); } catch (error) { if (error.name !== 'AbortError') throw error; }
+  } else saveBlob(blob, name);
+}
+
+function openViewer(item) {
+  const frame = el('iframe', { title: item.title });
+  // No scripts (the copy has none, and the frame couldn't run them); its links open in a new tab.
+  frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+  item.blob.text().then(html => { frame.srcdoc = html; });
+  const close = el('button', { className: 'btn small', type: 'button', textContent: 'Close' });
+  const save = el('button', { className: 'btn small', type: 'button', textContent: 'Save' });
+  const viewer = el('div', { className: 'viewer' }, el('div', { className: 'bar' }, close, el('span', { textContent: item.title }), save), frame);
+  close.onclick = () => viewer.remove();
+  save.onclick = () => share(item.blob, item.name, 'text/html').catch(error => alert(error.message));
+  document.body.append(viewer);
+}
+
+const formatSize = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+const fileNameOf = (url, kind) => {
+  const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || '') || kind;
+  return /\.\w{2,5}$/.test(name) ? name : `${name}.${kind === 'image' ? 'jpg' : kind === 'video' ? 'mp4' : 'm4a'}`;
+};
+
+// ---------------------------------------------------------------- views
+
+function sheet(title, ...content) {
+  const back = el('div', { className: 'sheet-back' });
+  const panel = el('div', { className: 'sheet', role: 'dialog' }, el('h2', { textContent: title }), ...content);
+  back.append(panel);
+  back.addEventListener('click', event => { if (event.target === back) back.remove(); });
+  document.body.append(back);
+  return back;
+}
+
+function thumbnail(url, resources) {
+  const img = el('img', { alt: '', loading: 'lazy', decoding: 'async' });
+  // Through the server (or proxy), like every other file: the site never sees this phone.
+  (resources ? resources.data(url) : transport.file(url, '').then(blob => blob && URL.createObjectURL(blob)))
+    .then(src => { if (src) img.src = src; else img.replaceWith(el('span', { className: 'glyph', textContent: '⚠︎' })); });
+  return img;
+}
+
+function mediaTile(item, resources, pageUrl) {
+  const picture = item.kind === 'image' ? item.url : item.poster;
+  const tile = el('button', { className: 'tile', type: 'button', title: item.url },
+    picture ? thumbnail(picture, resources) : el('span', { className: 'glyph', textContent: item.kind === 'audio' ? '♪' : '▶' }),
+    el('span', { className: 'kind', textContent: item.kind }));
+  tile.onclick = () => mediaSheet(item, resources, pageUrl);
+  return tile;
+}
+
+/** A button that runs a task, saying in `status` that it runs, how it ended, or why it failed. */
+function taskButton(label, className, status, working, task) {
+  const button = el('button', { className, type: 'button', textContent: label });
+  button.onclick = async () => {
+    button.disabled = true;
+    status.textContent = working;
+    status.classList.remove('error');
+    try { status.textContent = await task() || ''; } catch (error) { status.textContent = error.message; status.classList.add('error'); }
+    button.disabled = false;
+  };
+  return button;
+}
+
+function mediaSheet(item, resources, pageUrl) {
+  const name = fileNameOf(item.url, item.kind);
+  const status = el('div', { className: 'status' });
+  const fetchFile = async () => {
+    const blob = await transport.file(item.url, pageUrl);
+    if (!blob) throw new Error("Couldn't fetch it (or it's over 40 MB: use Download)");
+    return blob;
+  };
+  const actions = [taskButton('Share / Save to Photos', 'btn primary', status, 'Fetching…', async () => {
+    const blob = await fetchFile();
+    await share(blob, name, blob.type || 'application/octet-stream');
+  })];
+  if (connection.captures) {
+    actions.push(taskButton('Keep in Captures', 'btn', status, 'The server is fetching it…',
+      async () => `Kept in ${await keepOnServer('/api/keep', { url: item.url, ref: pageUrl })}`));
+  }
+  if (connection.mode === 'server') {
+    actions.push(el('a', { className: 'btn', textContent: 'Download', href: serverLink('/api/fetch', { url: item.url, ref: pageUrl, download: '1' }) }));
+  } else {
+    actions.push(taskButton('Download', 'btn', status, 'Fetching…', async () => saveBlob(await fetchFile(), name)));
+  }
+  actions.push(taskButton('Copy link', 'btn', status, '', () => navigator.clipboard.writeText(item.url).then(() => 'Copied', () => item.url)));
+  if (connection.ytdlp && item.kind !== 'image') {
+    actions.push(el('a', { className: 'btn', textContent: 'Download with yt-dlp', href: serverLink('/api/ytdlp', { url: item.url, kind: item.kind }) }));
+  }
+  const picture = item.kind === 'image' ? item.url : item.poster;
+  const preview = picture ? thumbnail(picture, resources) : null;
+  if (preview) preview.className = 'preview';
+  sheet(`${item.kind[0].toUpperCase()}${item.kind.slice(1)} · found in ${item.from}`,
+    preview, el('div', { className: 'meta', textContent: item.url }), el('div', { className: 'actions' }, ...actions), status);
+}
+
+function ytDlpCard(pageUrl) {
+  const body = el('div', { className: 'ytdlp' }, el('div', { className: 'meta', textContent: 'Asking yt-dlp…' }));
+  api('/api/media', { url: pageUrl }).then(response => response.json()).then(info => {
+    body.replaceChildren();
+    if (info.error) return body.append(el('div', { className: 'meta', textContent: `yt-dlp: ${info.error}` }));
+    const plan = info.download || {};
+    const described = [plan.quality, plan.ext, plan.size && formatSize(plan.size)].filter(Boolean).join(' · ');
+    const status = el('div', { className: 'status' });
+    const working = 'The server is downloading it. It lands in Captures even if you leave this page.';
+    const kept = kind => taskButton(`Keep ${kind} in Captures`, kind === 'video' ? 'btn primary' : 'btn', status, working,
+      async () => `Kept in ${await keepOnServer('/api/ytdlp', { url: pageUrl, kind })}`);
+    const toPhone = kind => el('a', { className: connection.captures || kind === 'audio' ? 'btn' : 'btn primary',
+      textContent: `${kind[0].toUpperCase()}${kind.slice(1)} to this phone`, href: serverLink('/api/ytdlp', { url: pageUrl, kind }) });
+    body.append(
+      el('div', { className: 'row' }, info.thumbnail ? thumbnail(info.thumbnail) : null,
+        el('div', { className: 'meta', textContent: [info.title || pageUrl, described].filter(Boolean).join(' · ') })),
+      connection.captures ? el('div', { className: 'actions' }, kept('video'), kept('audio')) : null,
+      el('div', { className: 'actions' }, toPhone('video'), toPhone('audio')),
+      el('div', { className: 'hint meta', textContent: 'To this phone: the server downloads it first, so a long video takes a while before the phone asks where to save it.' }),
+      status);
+    const links = (info.urls || []).map((url, at) => el('a', { className: 'btn small', href: url, target: '_blank', rel: 'noopener noreferrer',
+      textContent: at === 0 && info.withSound ? 'Direct link (with sound)' : at === 0 ? 'Direct link (picture)' : 'Direct link (sound)' }));
+    if (links.length) body.append(el('div', { className: 'actions' }, ...links));
+  }, error => body.replaceChildren(el('div', { className: 'meta', textContent: `yt-dlp: ${error.message}` })));
+  return el('div', { className: 'card' }, el('h3', { textContent: 'Video and audio (yt-dlp)', style: 'margin-top:0' }), body);
+}
+
+function resultView(item, { resources = null, askYtDlp = false } = {}) {
+  const view = el('button', { className: 'btn primary', type: 'button', textContent: 'View' });
+  view.onclick = () => openViewer(item);
+  const save = el('button', { className: 'btn', type: 'button', textContent: 'Share / Save .html' });
+  save.onclick = () => share(item.blob, item.name, 'text/html').catch(error => alert(error.message));
+  const stats = [formatSize(item.blob.size), new Date(item.savedAt).toLocaleString(),
+    item.failed ? `${item.failed} file${item.failed === 1 ? '' : 's'} not embedded` : null].filter(Boolean).join(' · ');
+  const parts = [el('div', { className: 'card' },
+    el('div', { className: 'result-head' }, el('div', {},
+      el('h2', { textContent: item.title }), el('div', { className: 'meta', textContent: item.url }), el('div', { className: 'meta', textContent: stats }))),
+    el('div', { className: 'actions' }, view, save))];
+  if (item.archive) parts.push(archiveCard(item.archive, item.url));
+  if (askYtDlp) parts.push(ytDlpCard(item.url));
+  const media = item.media || [];
+  const order = { video: 0, audio: 1, image: 2 };
+  const sorted = [...media].sort((a, b) => order[a.kind] - order[b.kind]);
+  parts.push(el('div', { className: 'card' },
+    el('h3', { textContent: `Media on the page (${media.length})`, style: 'margin-top:0' }),
+    media.length ? el('div', { className: 'grid' }, ...sorted.map(entry => mediaTile(entry, resources, item.url)))
+      : el('div', { className: 'meta', textContent: 'None found in its HTML. Try "Run scripts" for pages that build themselves.' })));
+  return parts;
+}
+
+/**
+ * What the server made of the page ("Every part"), each with its size before anything is fetched: the archive (.wacz,
+ * replayed with the page's own scripts and nothing from the internet when the server serves replay), the page printed
+ * (.pdf) and pictured whole (.jpg). Kept in Captures, or offered while the server holds them (15 minutes).
+ */
+const OUTPUTS = { wacz: 'Archive (.wacz)', pdf: 'PDF', jpg: 'Full-page picture' };
+function archiveCard(archive, pageUrl) {
+  const said = [`${archive.files} files recorded (${formatSize(archive.bytes)})`, archive.presses ? `${archive.presses} tabs and buttons opened` : '',
+    archive.refused ? `${archive.refused} refused (too large, or on a local network)` : ''].filter(Boolean).join(' · ');
+  const outputs = archive.outputs || {};
+  const lines = Object.entries(OUTPUTS).filter(([kind]) => outputs[kind]).map(([kind, label]) => {
+    const { size, saved } = outputs[kind];
+    const line = el('div', { className: 'output' }, el('span', { textContent: `${label} · ${formatSize(size)}` }));
+    if (saved) line.append(el('span', { className: 'meta', textContent: ` kept in ${connection.captures}/${saved}` }));
+    line.append(el('a', { className: 'btn small', textContent: saved ? 'Save a copy' : 'Save', href: serverLink('/api/archive', { id: archive.id, as: kind }) }));
+    return line;
+  });
+  const replay = outputs.wacz?.saved && connection.replay ? [el('div', { className: 'actions' }, replayLink(outputs.wacz.saved, pageUrl))] : [];
+  return el('div', { className: 'card' }, el('h3', { textContent: 'Every part, archived', style: 'margin-top:0' }),
+    el('div', { className: 'meta', textContent: said }), ...replay, ...lines);
+}
+
+/** A link that opens the kept archive in the server's replay (its own origin), ready before it is tapped: a tap opens it at once. */
+function replayLink(saved, pageUrl) {
+  const link = el('a', { className: 'btn primary', textContent: 'Replay, with its scripts', target: '_blank', rel: 'noopener noreferrer' });
+  link.setAttribute('aria-disabled', 'true');
+  api('/api/replay', { path: saved }).then(reply => reply.json()).then(({ port, ticket }) => {
+    const address = new URL(serverBase);
+    address.port = String(port);
+    address.pathname = '/';
+    address.search = new URLSearchParams({ ticket, url: pageUrl }).toString();
+    link.href = address.href;
+    link.removeAttribute('aria-disabled');
+  }).catch(error => { link.textContent = `Replay: ${error.message}`; });
+  return link;
+}
+
+async function showLibrary() {
+  const list = $('library');
+  let items = [];
+  try { items = (await library.all()).reverse(); } catch (error) {
+    return list.replaceChildren(el('div', { className: 'empty', textContent: `Can't open saved pages here: ${error.message}` }));
+  }
+  if (!items.length) return list.replaceChildren(el('div', { className: 'empty', textContent: 'Pages you capture are kept here, on this phone.' }));
+  list.replaceChildren(...items.map(item => {
+    const open = el('button', { className: 'btn small', type: 'button', textContent: 'Open' });
+    open.onclick = () => { selectTab('capture'); $('result').replaceChildren(...resultView(item)); };
+    const remove = el('button', { className: 'btn small danger', type: 'button', textContent: 'Delete' });
+    remove.onclick = async () => { await library.remove(item.id); showLibrary(); };
+    return el('div', { className: 'card entry' },
+      el('div', { className: 'text' }, el('b', { textContent: item.title }),
+        el('div', { className: 'meta', textContent: `${new URL(item.url).hostname} · ${formatSize(item.blob.size)} · ${(item.media || []).length} media · ${new Date(item.savedAt).toLocaleDateString()}` })),
+      open, remove);
+  }));
+}
+
+function settingsSheet() {
+  const input = (id, type, value, placeholder) => el('input', { id, type, value, placeholder, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false });
+  const code = input('set-code', 'text', '', 'ABCD-EFGH');
+  const proxy = input('set-proxy', 'url', settings.proxy, 'https://proxy.example/?');
+  proxy.autocapitalize = 'off';
+  const paired = connection.mode === 'server';
+  const state = paired ? `Paired with ${location.host}${connection.captures ? `. Captures are kept in its ${connection.captures} folder` : ''}.`
+    : !serverBase ? 'This page was opened as a file: only a proxy can fetch for it.'
+    : `The server at ${location.host} is ${connection.error || 'not paired yet'}.`;
+  const status = el('div', { className: 'status' });
+  const save = el('button', { className: 'btn primary', type: 'button', textContent: paired ? 'Save' : 'Pair and connect' });
+  const back = sheet('Connection',
+    el('div', { className: 'meta', textContent: state }),
+    serverBase && !paired ? el('label', { htmlFor: 'set-code', textContent: 'Pairing code' }) : null,
+    serverBase && !paired ? code : null,
+    serverBase && !paired ? el('div', { className: 'hint', textContent: 'The server prints one when it starts (mobile/server.py, on your computer). It is typed once.' }) : null,
+    el('label', { htmlFor: 'set-proxy', textContent: 'CORS proxy (when the server is out of reach)' }), proxy,
+    el('div', { className: 'hint', textContent: 'The page address is appended to it. Static pages only, no yt-dlp, and the proxy sees every address you capture.' }),
+    el('div', { className: 'actions' }, save), status);
+  save.onclick = async () => {
+    settings.proxy = proxy.value.trim();
+    saveSettings();
+    status.classList.remove('error');
+    if (code.value.trim()) {
+      status.textContent = 'Pairing…';
+      try {
+        const reply = await fetch('/api/pair', { method: 'POST', body: JSON.stringify({ code: code.value }), referrerPolicy: 'no-referrer' });
+        const answer = await reply.json();
+        if (!answer.token) throw new Error(answer.error || 'the server refused');
+        settings.token = answer.token;
+        saveSettings();
+      } catch (error) {
+        status.textContent = error instanceof TypeError ? 'The server is out of reach.' : `Not paired: ${error.message}`;
+        return status.classList.add('error');
+      }
+    }
+    await connect();
+    if (connection.mode === 'none') {
+      status.textContent = connection.error ? `The server is ${connection.error}.` : 'Not connected.';
+      status.classList.add('error');
+    } else back.remove();
+  };
+}
+
+function selectTab(name) {
+  for (const tab of ['capture', 'library']) {
+    $(`tab-${tab}`).hidden = tab !== name;
+    $(`go-${tab}`).setAttribute('aria-selected', String(tab === name));
+  }
+  if (name === 'library') showLibrary();
+}
+
+// ---------------------------------------------------------------- wiring
+
+const optionIds = ['opt-render', 'opt-archive', 'opt-ytdlp', 'opt-embed', 'opt-keep'];
+optionIds.forEach(id => {
+  $(id).checked = store.get(id, $(id).checked);
+  $(id).addEventListener('change', () => store.set(id, $(id).checked));
+});
+$('go-capture').onclick = () => selectTab('capture');
+$('go-library').onclick = () => selectTab('library');
+$('connection').onclick = settingsSheet;
+
+$('capture-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  let address = $('url').value.trim();
+  if (!/^https?:\/\//i.test(address)) address = `https://${address}`;
+  const status = $('status');
+  const button = $('capture');
+  status.classList.remove('error');
+  button.disabled = true;
+  $('result').replaceChildren();
+  try {
+    const keepThere = Boolean(connection.captures && $('opt-keep').checked);
+    const item = await capture(address, {
+      render: connection.render && $('opt-render').checked, archive: connection.render && $('opt-archive').checked,
+      keep: keepThere, embedMedia: $('opt-embed').checked,
+    }, text => { status.textContent = text; });
+    const { resources, embedded, linked, archive, ...kept } = item;
+    if (archive && connection.render && $('opt-archive').checked) kept.archive = archive; // kept with the page: its Replay
+    const notes = [`Captured: ${embedded} files embedded`];
+    try { await library.add(kept); } catch { notes.push("not kept on this phone (private browsing?)"); }
+    if (keepThere) {
+      try { notes.push(`kept in ${await keepInCaptures(kept, linked, text => { status.textContent = text; })}`); }
+      catch (error) { notes.push(`not kept in Captures: ${error.message}`); }
+    }
+    status.textContent = notes.join(', ');
+    transport.recording = '';
+    $('result').replaceChildren(...resultView(kept, { resources, askYtDlp: connection.mode === 'server' && connection.ytdlp && $('opt-ytdlp').checked }));
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.add('error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// Kept on the phone by a service worker (a secure address only: the hub's https name, or localhost),
+// so the app opens, and what is under Saved can be read, with the server out of reach.
+if ('serviceWorker' in navigator && serverBase) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// A share sheet shortcut, or the hub's "Capture a page", opens this page with ?url=…: capture it straight away.
+connect().then(() => {
+  const shared = new URLSearchParams(location.search).get('url') || new URLSearchParams(location.search).get('text')?.match(/https?:\/\/\S+/)?.[0];
+  if (shared) {
+    $('url').value = shared;
+    history.replaceState(null, '', location.pathname);
+    if (connection.mode !== 'none') $('capture-form').requestSubmit();
+  }
+  // First visit: nothing to do here before pairing.
+  if (connection.mode === 'none' && serverBase && !settings.token) settingsSheet();
+});
+</script>
+</body>
+</html>
